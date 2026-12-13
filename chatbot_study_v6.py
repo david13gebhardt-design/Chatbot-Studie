@@ -27,10 +27,12 @@ Secrets (Streamlit Cloud: Settings -> Secrets bzw. lokal .streamlit/secrets.toml
 
 import csv
 import hashlib
+import json
 import uuid
 from datetime import datetime, timezone
 
 import streamlit as st
+import streamlit.components.v1 as components
 from openai import OpenAI
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -76,7 +78,7 @@ MIN_WORDS = 4
 # Versionsbezeichnung für die Protokolldaten. BEI JEDER ÄNDERUNG AN PROMPTS ODER
 # MODELL-EINSTELLUNGEN HOCHZÄHLEN (z. B. "v5-..."), damit du später weißt, mit
 # welcher Fassung ein Gespräch geführt wurde.
-PROMPT_VERSION = "v6-exakt3-min4"
+PROMPT_VERSION = "v6-exakt3-min4-btn"   # "-btn": ab 13.12.2026 meldet der Chat SoSci das Gesprächsende (Weiter-Button)
 
 OPENING_QUESTION = (
     "Wie wichtig ist dir Nachhaltigkeit im Vergleich zum Preis bei deiner Ernährung?"
@@ -268,6 +270,15 @@ if st.session_state.done:
     st.info(
         "Das Gespräch ist beendet. Bitte klicke jetzt unten auf der Seite auf "
         "„Weiter“, um fortzufahren."
+    )
+    # Meldet der SoSci-Seite, dass das Gespräch beendet ist. Erst dann blendet
+    # SoSci den Weiter-Button ein. window.top = äußerste Seite (SoSci Survey).
+    # json.dumps sorgt dafür, dass die pid sicher als Text im Skript landet.
+    components.html(
+        "<script>window.top.postMessage("
+        + json.dumps({"type": "chat_done", "pid": str(pid)})
+        + ", '*');</script>",
+        height=0,
     )
 else:
     next_turn = st.session_state.user_turns + 1
